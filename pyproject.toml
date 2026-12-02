@@ -31,3 +31,4 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]  # safety net: macOS can hide .venv .pth files and break editable installs
