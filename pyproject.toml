@@ -9,6 +9,9 @@ requires-python = ">=3.12"
 dependencies = [
     "langgraph>=1.2.24",
     "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
+    "pyyaml>=6.0.4",
+    "voyageai>=0.6.0",
 ]
 
 [build-system]
@@ -20,6 +23,7 @@ dev = [
     "langgraph-cli[inmem]>=0.4.45",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "types-pyyaml>=6.0.12.20261122",
 ]
 
 [tool.ruff]

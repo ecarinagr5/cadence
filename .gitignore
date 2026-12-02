@@ -17,3 +17,6 @@ dist/
 
 # LangGraph dev server local data
 .langgraph_api/
+
+# Personal knowledge base (private). Only data/knowledge_sample/ is committed.
+data/knowledge/
