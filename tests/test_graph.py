@@ -1,3 +1,6 @@
+import pytest
+from pydantic import ValidationError
+
 from cadence.graph.build import build_graph
 from cadence.graph.state import ContentRequest, ContentState, HumanDecision, Language
 from tests.test_routing import make_critique
@@ -55,3 +58,20 @@ def test_checkpoint_types_are_allowlisted(caplog) -> None:
     graph.get_state({"configurable": {"thread_id": "allowlist"}})
 
     assert "unregistered type" not in caplog.text
+
+
+def test_raw_json_input_is_validated_into_models() -> None:
+    # This is how LangGraph Studio and the API send input.
+    raw = {"audience": "devs", "pillar": "build_in_public", "format": "carousel"}
+
+    final = build_graph().invoke({"request": raw}, {"configurable": {"thread_id": "raw"}})
+
+    assert isinstance(final["request"], ContentRequest)
+    assert final["publish_result"].dry_run is True
+
+
+def test_invalid_raw_input_fails_before_any_work() -> None:
+    raw = {"audience": "devs", "pillar": "ai_at_work", "format": "carousel"}
+
+    with pytest.raises(ValidationError, match="does not target audience"):
+        build_graph().invoke({"request": raw}, {"configurable": {"thread_id": "bad"}})

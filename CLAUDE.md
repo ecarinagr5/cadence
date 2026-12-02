@@ -59,15 +59,16 @@ The bio and profile never name my employer.
 
 ```
 START
-  └─> ideate ──> retrieve ──> write ──> critique ──┬─(fails, revisions < 3)──> write
-                                                   ├─(fails, revisions = 3)──> human_review
-                                                   └─(passes)───────────────> human_review
+  └─> validate_input ──> ideate ──> retrieve ──> write ──> critique ──┬─(fails, revisions < 3)──> write
+                                                                     ├─(fails, revisions = 3)──> human_review
+                                                                     └─(passes)───────────────> human_review
 human_review (interrupt) ──┬─(approved)──> publish ──> END
                            ├─(edit)──────> write
                            └─(rejected)──> END
 ```
 
 Nodes:
+- **validate_input**: coerces raw JSON input (API, Studio) into Pydantic models; bad input fails here, before any LLM call.
 - **ideate**: proposes 3 topic ideas for the requested audience/pillar, using recent trends and my past post metrics. Picks one (or I pick it).
 - **retrieve**: RAG over my knowledge base (notes, project READMEs, past posts). Returns chunks with metadata and sources.
 - **write**: drafts the carousel slides, caption, hashtags and an optional Reel script, citing which chunks each claim comes from.

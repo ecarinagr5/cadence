@@ -39,6 +39,7 @@ def make_serializer() -> JsonPlusSerializer:
 
 
 DEFAULT_NODES: dict[str, NodeFn] = {
+    "validate_input": nodes.validate_input,
     "ideate": nodes.ideate,
     "retrieve": nodes.retrieve,
     "write": nodes.write,
@@ -48,14 +49,11 @@ DEFAULT_NODES: dict[str, NodeFn] = {
 }
 
 
-def build_graph(
-    overrides: dict[str, NodeFn] | None = None,
-    checkpointer: BaseCheckpointSaver | None = None,
-):
-    """Build and compile the content graph.
+def create_graph(overrides: dict[str, NodeFn] | None = None) -> StateGraph:
+    """Wire nodes and edges, without compiling.
 
     `overrides` replaces nodes by name (tests use it to inject fakes).
-    `checkpointer` defaults to in-memory; production will pass a Postgres one.
+    Kept separate from compiling so LangGraph Studio can attach its own persistence.
     """
     node_fns = {**DEFAULT_NODES, **(overrides or {})}
 
@@ -63,7 +61,8 @@ def build_graph(
     for name, fn in node_fns.items():
         graph.add_node(name, fn)
 
-    graph.add_edge(START, "ideate")
+    graph.add_edge(START, "validate_input")
+    graph.add_edge("validate_input", "ideate")
     graph.add_edge("ideate", "retrieve")
     graph.add_edge("retrieve", "write")
     graph.add_edge("write", "critique")
@@ -74,5 +73,16 @@ def build_graph(
         {"publish": "publish", "write": "write", "end": END},
     )
     graph.add_edge("publish", END)
+    return graph
 
+
+def build_graph(
+    overrides: dict[str, NodeFn] | None = None,
+    checkpointer: BaseCheckpointSaver | None = None,
+):
+    """Build and compile the graph for our own code (CLI, tests, later the API).
+
+    `checkpointer` defaults to in-memory; production will pass a Postgres one.
+    """
+    graph = create_graph(overrides)
     return graph.compile(checkpointer=checkpointer or InMemorySaver(serde=make_serializer()))
